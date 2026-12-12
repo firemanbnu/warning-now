@@ -151,6 +151,60 @@ export function playOne(url) {
   });
 }
 
+
+// ---- Toque de chamada (campainha "ding-dong" + "ding" de elevador chegando ao andar) ----
+// Gerado no próprio aparelho com Web Audio; não precisa de arquivo.
+let audioCtx = null;
+
+function sino(ctx, destino, freq, t0, duracao, ganho) {
+  // Parciais de sino: fundamental + harmônicos que decaem mais rápido
+  [[1, 1], [2.01, 0.45], [3.0, 0.22], [4.2, 0.1]].forEach(([mult, amp], i) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq * mult;
+    const fim = t0 + duracao / (1 + i * 0.6);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(ganho * amp, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, fim);
+    osc.connect(g);
+    g.connect(destino);
+    osc.start(t0);
+    osc.stop(fim + 0.05);
+  });
+}
+
+export function tocarChamada() {
+  return new Promise((resolve) => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return resolve();
+      audioCtx = audioCtx || new Ctx();
+      const ctx = audioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+      const master = ctx.createGain();
+      master.gain.value = 0.35;
+      master.connect(ctx.destination);
+      const t = ctx.currentTime + 0.05;
+      sino(ctx, master, 659.25, t, 1.1, 0.5);        // ding (Mi)
+      sino(ctx, master, 523.25, t + 0.55, 1.4, 0.5); // dong (Dó)
+      sino(ctx, master, 1046.5, t + 1.7, 1.3, 0.42); // ding agudo do elevador (Dó)
+      setTimeout(resolve, 3100);
+    } catch {
+      resolve();
+    }
+  });
+}
+
+// Chamada por voz: toque de chamada seguido da frase falada
+export async function chamarPorVoz(text) {
+  stopAllAudio();
+  const token = stopToken;
+  await tocarChamada();
+  if (token !== stopToken) return; // cancelado durante o toque
+  await speakPromise(text);
+}
+
 export function isPlaying() {
   return currentAudio !== null || window.speechSynthesis?.speaking;
 }

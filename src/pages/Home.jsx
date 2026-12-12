@@ -7,7 +7,7 @@ import ClockHeader from '@/components/soundboard/ClockHeader';
 import ActionButton from '@/components/soundboard/ActionButton';
 import CancelButton from '@/components/soundboard/CancelButton';
 import SectionLabel from '@/components/soundboard/SectionLabel';
-import { speakText, stopAllAudio } from '@/lib/audioManager';
+import { chamarPorVoz, stopAllAudio } from '@/lib/audioManager';
 import { NativeSelect, NativeSelectItem } from '@/components/ui/NativeSelect';
 import { useDisparo } from '@/hooks/useDespacho';
 import { useDespacho } from '@/lib/DespachoContext';
@@ -32,7 +32,7 @@ export default function Home() {
     if (!selectedMilitar) return;
     stopAllAudio();
     const texto = `${selectedMilitar}, compareça à central`;
-    speakText(texto);
+    chamarPorVoz(texto);
   };
 
   return (

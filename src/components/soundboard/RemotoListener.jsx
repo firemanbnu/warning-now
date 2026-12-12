@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { playLocalSound } from '@/hooks/usePlaySound';
-import { speakText } from '@/lib/audioManager';
+import { chamarPorVoz } from '@/lib/audioManager';
 import { tocarSom } from '@/lib/tocarSom';
 
 const SESSION_ID = typeof window !== 'undefined'
@@ -49,7 +49,7 @@ export default function RemotoListener({ userEmail }) {
       if (cmd.tipo === 'Comando_Cancelado') {
         tocarSom('Comando_Cancelado');
       } else if (cmd.tipo === 'TTS' && cmd.texto_tts) {
-        speakText(cmd.texto_tts);
+        chamarPorVoz(cmd.texto_tts);
       } else {
         playLocalSound(cmd.tipo);
       }
