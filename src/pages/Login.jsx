@@ -17,7 +17,7 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      if (operador) await base44.auth.loginOperator(email);
+      if (operador) await base44.auth.loginCentral();
       else await base44.auth.loginViaEmailPassword(email, password);
       window.location.href = '/';
     } catch (err) {
@@ -39,7 +39,7 @@ export default function Login() {
             <Shield className="w-8 h-8 text-primary" />
           </div>
           <h1 className="text-xl font-bold text-foreground">Central de Despacho</h1>
-          <p className="text-sm text-muted-foreground">{operador ? 'Operador: informe seu e-mail para entrar' : 'Administrador: entre com e-mail e senha'}</p>
+          <p className="text-sm text-muted-foreground">{operador ? 'Central: toque para entrar' : 'Administrador: entre com e-mail e senha'}</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -48,10 +48,12 @@ export default function Login() {
               {error}
             </div>
           )}
+          {!operador && (
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 bg-secondary border-border" required />
           </div>
+          )}
           {!operador && (
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -59,12 +61,12 @@ export default function Login() {
           </div>
           )}
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Entrar'}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : operador ? 'Entrar como Central' : 'Entrar'}
           </Button>
         </form>
 
         <button type="button" className="w-full text-sm text-primary hover:underline" onClick={() => { setOperador(v => !v); setError(''); }}>
-          {operador ? 'Sou administrador (entrar com senha)' : 'Sou operador (entrar sem senha)'}
+          {operador ? 'Sou administrador (entrar com senha)' : 'Voltar para o acesso da Central'}
         </button>
 
         <Button variant="outline" className="w-full gap-2" onClick={handleGoogleLogin}>

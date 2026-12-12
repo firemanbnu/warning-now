@@ -181,6 +181,30 @@ const routes = {
     return { upload_url: presign('PUT', 'sons', key), file_url: publicUrl('sons', key), uploaded_by: user.email };
   },
 
+  // Central: entra sem digitar nada. Cada aparelho recebe uma conta própria de operador (sem senha),
+  // lembrada no próprio aparelho. Administradores nunca entram por aqui.
+  async centralAccess(req, body) {
+    let id = String(body.deviceId || '').toLowerCase();
+    if (!/^[a-f0-9-]{36}$/.test(id)) id = crypto.randomUUID();
+    const email = `central-${id}@central.warning-now.app`;
+    const profile = await one('select role from public.profiles where lower(email) = $1', [email]);
+    if (profile?.role === 'admin') throw new HttpError(403, 'Esta conta exige senha.');
+    if (!profile) {
+      const recent = await one(`select count(*)::int as n from public.profiles where email like 'central-%' and created_date > now() - interval '1 minute'`, []);
+      if (Number(recent?.n) >= 20) throw new HttpError(429, 'Muitos acessos novos agora. Tente de novo em instantes.');
+      const base = String(env.NEON_AUTH_JWKS_URL).replace(/\/\.well-known\/jwks\.json$/, '');
+      const res = await fetch(`${base}/sign-up/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: req.headers.get('origin') || 'https://warning-now.vercel.app' },
+        body: JSON.stringify({ email, password: operatorPassword(email), name: `Central ${id.slice(0, 4)}` }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok && !/exist/i.test(out.message || '') && !/exist/i.test(out.code || '')) throw new HttpError(400, out.message || 'Não foi possível liberar o acesso');
+      await sql('insert into public.profiles (email, full_name) values ($1, $2) on conflict (email) do nothing', [email, `Central ${id.slice(0, 4)}`]);
+    }
+    return { deviceId: id, email, password: operatorPassword(email) };
+  },
+
   // Operador de central entra só com o e-mail (sem senha). Administradores nunca: exigem senha.
   async operatorKey(req, body) {
     const email = String(body.email || '').trim().toLowerCase();

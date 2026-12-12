@@ -275,6 +275,18 @@ const auth = {
       throw apiError('Este usuário tem senha própria. Entre com e-mail e senha.', 401);
     }
   },
+  // Central: entra sem e-mail nem senha; o aparelho guarda a própria identidade
+  async loginCentral() {
+    let deviceId = '';
+    try { deviceId = localStorage.getItem('wn_device') || ''; } catch { /* sem armazenamento */ }
+    const { data } = await invoke('centralAccess', { deviceId });
+    try { localStorage.setItem('wn_device', data.deviceId); } catch { /* sem armazenamento */ }
+    try {
+      return await auth.loginViaEmailPassword(data.email, data.password);
+    } catch {
+      throw apiError('Não foi possível entrar como Central. Tente novamente.', 401);
+    }
+  },
   async loginWithProvider(provider, returnTo = '/') {
     const { error } = await neon.auth.signIn.social({ provider, callbackURL: new URL(returnTo, window.location.origin).href });
     if (error) throw apiError(error.message, error.status);
