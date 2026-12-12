@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { ShieldCheck, ShieldOff, User, RefreshCw, Monitor, Eye } from 'lucide-react';
+import { ShieldCheck, ShieldOff, User, RefreshCw, Monitor, Eye, UserPlus } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import SectionLabel from '@/components/soundboard/SectionLabel';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -11,6 +12,25 @@ import { toast } from 'sonner';
 export default function TabUsuarios({ currentUser }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [novo, setNovo] = useState({ full_name: '', email: '', password: '' });
+  const [criando, setCriando] = useState(false);
+
+  const handleCriar = async (e) => {
+    e.preventDefault();
+    setCriando(true);
+    try {
+      await base44.functions.invoke('createUser', novo);
+      toast.success(`Usuário "${novo.email}" criado.`);
+      setNovo({ full_name: '', email: '', password: '' });
+      setShowForm(false);
+      await loadUsers();
+    } catch (err) {
+      toast.error(err?.message || 'Não foi possível criar o usuário.');
+    } finally {
+      setCriando(false);
+    }
+  };
 
   const loadUsers = async () => {
     setLoading(true);
@@ -113,10 +133,29 @@ export default function TabUsuarios({ currentUser }) {
           <p className="font-semibold">Gestão de Acesso</p>
           <p className="text-xs mt-1 text-primary/70">Usuários com admin ativado acessam esta área de cadastros.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={loadUsers} className="gap-2 shrink-0">
-          <RefreshCw className="w-4 h-4" /> Atualizar
-        </Button>
+        <div className="flex flex-col gap-2 shrink-0">
+          <Button variant="outline" size="sm" onClick={loadUsers} className="gap-2">
+            <RefreshCw className="w-4 h-4" /> Atualizar
+          </Button>
+          <Button size="sm" onClick={() => setShowForm(v => !v)} className="gap-2">
+            <UserPlus className="w-4 h-4" /> Novo usuário
+          </Button>
+        </div>
       </div>
+
+      {showForm && (
+        <form onSubmit={handleCriar} className="p-4 rounded-xl bg-card border border-border space-y-3">
+          <p className="text-sm font-semibold text-foreground">Criar usuário</p>
+          <Input placeholder="Nome completo" value={novo.full_name} onChange={e => setNovo({ ...novo, full_name: e.target.value })} required />
+          <Input type="email" placeholder="E-mail" value={novo.email} onChange={e => setNovo({ ...novo, email: e.target.value })} required />
+          <Input type="text" placeholder="Senha provisória (mín. 8 caracteres)" value={novo.password} onChange={e => setNovo({ ...novo, password: e.target.value })} minLength={8} required />
+          <p className="text-xs text-muted-foreground">O usuário entra com essa senha e pode trocá-la em "Esqueci minha senha". Depois de criado, ative Admin, Supervisor ou Máq. Principal nas chaves da lista.</p>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={criando}>{criando ? 'Criando...' : 'Criar'}</Button>
+            <Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>
+          </div>
+        </form>
+      )}
 
       <div className="flex gap-4 text-sm text-muted-foreground flex-wrap">
         <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-primary" />{admins.length} admins</span>

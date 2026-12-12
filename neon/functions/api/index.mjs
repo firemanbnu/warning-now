@@ -174,6 +174,30 @@ const routes = {
     return { upload_url: presign('PUT', 'sons', key), file_url: publicUrl('sons', key), uploaded_by: user.email };
   },
 
+  // Cadastro de usuário pelo administrador (cria o login e o perfil comum; permissões são ajustadas na tela)
+  async createUser(req, body) {
+    const admin = await currentUser(req);
+    requireAdmin(admin);
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const name = String(body.full_name || '').trim() || email.split('@')[0];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'E-mail inválido');
+    if (password.length < 8) throw new HttpError(400, 'A senha precisa ter pelo menos 8 caracteres');
+    const base = String(env.NEON_AUTH_JWKS_URL).replace(/\/\.well-known\/jwks\.json$/, '');
+    const res = await fetch(`${base}/sign-up/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: req.headers.get('origin') || 'https://warning-now.vercel.app' },
+      body: JSON.stringify({ email, password, name }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const exists = /exist/i.test(out.message || '') || /exist/i.test(out.code || '');
+      throw new HttpError(400, exists ? 'Já existe um usuário com este e-mail' : (out.message || 'Não foi possível criar o usuário'));
+    }
+    await sql('insert into public.profiles (email, full_name) values ($1, $2) on conflict (email) do nothing', [email, name]);
+    return { success: true, email };
+  },
+
   // Troca de Turno automática (agendada às 06:55 e 18:55, horário de Brasília).
   // Chamada sem login: só age perto dos horários e no máximo uma vez por janela.
   async troca() {
