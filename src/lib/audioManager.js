@@ -120,7 +120,7 @@ export function speakPromise(text) {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'pt-BR';
       utterance.rate = 1.0;
-      utterance.volume = 0.065;
+      utterance.volume = 1.0;
       const voz = escolherVozMasculina(window.speechSynthesis.getVoices());
       utterance.voice = voz;
       // Voz masculina de verdade: tom natural. Sem voz masculina no aparelho: tom bem grave.
