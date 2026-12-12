@@ -1,0 +1,34 @@
+{
+  "name": "ComandoRemoto",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "type": "string",
+      "description": "Tipo do comando (ex: GERAL, CRS, Visita, TTS)"
+    },
+    "texto_tts": {
+      "type": "string",
+      "description": "Texto para s\u00edntese de voz, se tipo for TTS"
+    },
+    "enviado_por": {
+      "type": "string",
+      "description": "Nome/email de quem enviou o comando"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "executado"
+      ],
+      "default": "pendente"
+    },
+    "maquina_alvo_email": {
+      "type": "string",
+      "description": "Email da m\u00e1quina principal que deve executar o comando"
+    }
+  },
+  "required": [
+    "tipo",
+    "maquina_alvo_email"
+  ]
+}

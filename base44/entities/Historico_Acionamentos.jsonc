@@ -1,0 +1,37 @@
+{
+  "name": "Historico_Acionamentos",
+  "type": "object",
+  "properties": {
+    "tipo_comando": {
+      "type": "string",
+      "description": "Tipo do comando acionado (ex: GERAL, CRS, Visita, etc)"
+    },
+    "usuario_email": {
+      "type": "string",
+      "description": "Email do usu\u00e1rio que acionou"
+    },
+    "usuario_nome": {
+      "type": "string",
+      "description": "Nome do usu\u00e1rio que acionou"
+    },
+    "is_supervisor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se foi acionado por um supervisor"
+    },
+    "data_hora": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora do acionamento"
+    },
+    "texto_tts": {
+      "type": "string",
+      "description": "Texto TTS se for comando de voz"
+    }
+  },
+  "required": [
+    "tipo_comando",
+    "usuario_email",
+    "data_hora"
+  ]
+}

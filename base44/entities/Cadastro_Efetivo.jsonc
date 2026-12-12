@@ -1,0 +1,18 @@
+{
+  "name": "Cadastro_Efetivo",
+  "type": "object",
+  "properties": {
+    "nome_militar": {
+      "type": "string",
+      "description": "Nome do militar para uso na s\u00edntese de voz"
+    },
+    "status_ativo": {
+      "type": "boolean",
+      "default": true,
+      "description": "Se o militar est\u00e1 ativo"
+    }
+  },
+  "required": [
+    "nome_militar"
+  ]
+}

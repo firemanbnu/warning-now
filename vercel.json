@@ -1,0 +1,10 @@
+{
+  "framework": "vite",
+  "build": {
+    "env": {
+      "VITE_NEON_DATABASE_URL": "https://ep-ancient-pond-aqoqfvdu.c-8.us-east-1.aws.neon.tech/warningnow",
+      "VITE_API_URL": "https://br-jolly-shape-aq5qol7n-api.compute.c-8.us-east-1.aws.neon.tech"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

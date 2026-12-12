@@ -1,0 +1,24 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user"
+      ],
+      "default": "user"
+    },
+    "is_maquina_principal": {
+      "type": "boolean",
+      "default": false,
+      "description": "Define se esta conta \u00e9 a m\u00e1quina principal que recebe comandos remotos"
+    },
+    "is_supervisor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Define se o usu\u00e1rio \u00e9 um Supervisor"
+    }
+  }
+}
