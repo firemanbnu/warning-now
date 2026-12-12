@@ -13,7 +13,7 @@ export default function TabUsuarios({ currentUser }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [novo, setNovo] = useState({ full_name: '', email: '', password: '' });
+  const [novo, setNovo] = useState({ full_name: '', email: '', password: '', operator: true });
   const [criando, setCriando] = useState(false);
 
   const handleCriar = async (e) => {
@@ -22,7 +22,7 @@ export default function TabUsuarios({ currentUser }) {
     try {
       await base44.functions.invoke('createUser', novo);
       toast.success(`Usuário "${novo.email}" criado.`);
-      setNovo({ full_name: '', email: '', password: '' });
+      setNovo({ full_name: '', email: '', password: '', operator: true });
       setShowForm(false);
       await loadUsers();
     } catch (err) {
@@ -148,8 +148,14 @@ export default function TabUsuarios({ currentUser }) {
           <p className="text-sm font-semibold text-foreground">Criar usuário</p>
           <Input placeholder="Nome completo" value={novo.full_name} onChange={e => setNovo({ ...novo, full_name: e.target.value })} required />
           <Input type="email" placeholder="E-mail" value={novo.email} onChange={e => setNovo({ ...novo, email: e.target.value })} required />
-          <Input type="text" placeholder="Senha provisória (mín. 8 caracteres)" value={novo.password} onChange={e => setNovo({ ...novo, password: e.target.value })} minLength={8} required />
-          <p className="text-xs text-muted-foreground">O usuário entra com essa senha e pode trocá-la em "Esqueci minha senha". Depois de criado, ative Admin, Supervisor ou Máq. Principal nas chaves da lista.</p>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" checked={novo.operator} onChange={e => setNovo({ ...novo, operator: e.target.checked })} />
+            Operador de central (entra só com o e-mail, sem senha)
+          </label>
+          {!novo.operator && (
+            <Input type="text" placeholder="Senha (mín. 8 caracteres)" value={novo.password} onChange={e => setNovo({ ...novo, password: e.target.value })} minLength={8} required />
+          )}
+          <p className="text-xs text-muted-foreground">Operador entra só com o e-mail. Quem for administrador deve ser criado com senha ou receber a permissão Admin depois (e então passa a exigir senha).</p>
           <div className="flex gap-2">
             <Button type="submit" disabled={criando}>{criando ? 'Criando...' : 'Criar'}</Button>
             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>

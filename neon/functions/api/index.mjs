@@ -88,6 +88,13 @@ async function currentUser(req, { required = true } = {}) {
   return { id: payload.sub, email, isAdmin: admin?.admin === 't' || admin?.admin === true || admin?.admin === 'true' };
 }
 
+
+// Senha derivada de operadores (login sem senha): só o servidor sabe calculá-la
+function operatorPassword(email) {
+  if (!env.OPERATOR_SECRET) throw new HttpError(503, 'Acesso de operador não configurado');
+  return 'op-' + crypto.createHmac('sha256', env.OPERATOR_SECRET).update(String(email).toLowerCase()).digest('hex');
+}
+
 const requireAdmin = (u) => { if (!u.isAdmin) throw new HttpError(403, 'Apenas administradores'); };
 
 // ---------- arquivos (endereço assinado S3, SigV4) ----------
@@ -174,12 +181,22 @@ const routes = {
     return { upload_url: presign('PUT', 'sons', key), file_url: publicUrl('sons', key), uploaded_by: user.email };
   },
 
+  // Operador de central entra só com o e-mail (sem senha). Administradores nunca: exigem senha.
+  async operatorKey(req, body) {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!email) throw new HttpError(400, 'Informe o e-mail');
+    const profile = await one('select role from public.profiles where lower(email) = $1', [email]);
+    if (!profile) throw new HttpError(404, 'Operador não cadastrado. Peça ao administrador para cadastrar você.');
+    if (profile.role === 'admin') throw new HttpError(403, 'Administradores entram com e-mail e senha.');
+    return { password: operatorPassword(email) };
+  },
+
   // Cadastro de usuário pelo administrador (cria o login e o perfil comum; permissões são ajustadas na tela)
   async createUser(req, body) {
     const admin = await currentUser(req);
     requireAdmin(admin);
     const email = String(body.email || '').trim().toLowerCase();
-    const password = String(body.password || '');
+    const password = body.operator ? operatorPassword(email) : String(body.password || '');
     const name = String(body.full_name || '').trim() || email.split('@')[0];
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'E-mail inválido');
     if (password.length < 8) throw new HttpError(400, 'A senha precisa ter pelo menos 8 caracteres');

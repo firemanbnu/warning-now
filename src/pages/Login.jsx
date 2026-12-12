@@ -10,13 +10,15 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [operador, setOperador] = useState(true);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      await base44.auth.loginViaEmailPassword(email, password);
+      if (operador) await base44.auth.loginOperator(email);
+      else await base44.auth.loginViaEmailPassword(email, password);
       window.location.href = '/';
     } catch (err) {
       setError(err?.message || 'Erro ao fazer login. Verifique suas credenciais.');
@@ -37,7 +39,7 @@ export default function Login() {
             <Shield className="w-8 h-8 text-primary" />
           </div>
           <h1 className="text-xl font-bold text-foreground">Central de Despacho</h1>
-          <p className="text-sm text-muted-foreground">Faça login para acessar o sistema</p>
+          <p className="text-sm text-muted-foreground">{operador ? 'Operador: informe seu e-mail para entrar' : 'Administrador: entre com e-mail e senha'}</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -50,14 +52,20 @@ export default function Login() {
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 bg-secondary border-border" required />
           </div>
+          {!operador && (
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input type="password" placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10 bg-secondary border-border" required />
           </div>
+          )}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Entrar'}
           </Button>
         </form>
+
+        <button type="button" className="w-full text-sm text-primary hover:underline" onClick={() => { setOperador(v => !v); setError(''); }}>
+          {operador ? 'Sou administrador (entrar com senha)' : 'Sou operador (entrar sem senha)'}
+        </button>
 
         <Button variant="outline" className="w-full gap-2" onClick={handleGoogleLogin}>
           Entrar com Google

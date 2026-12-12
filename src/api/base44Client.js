@@ -266,6 +266,15 @@ const auth = {
     if (error) throw apiError(error.message === 'Invalid email or password' ? 'E-mail ou senha inválidos' : error.message, error.status);
     return data;
   },
+  // Operador de central: entra só com o e-mail (a chave vem do servidor; administradores não têm esse acesso)
+  async loginOperator(email) {
+    const { data } = await invoke('operatorKey', { email });
+    try {
+      return await auth.loginViaEmailPassword(email, data.password);
+    } catch {
+      throw apiError('Este usuário tem senha própria. Entre com e-mail e senha.', 401);
+    }
+  },
   async loginWithProvider(provider, returnTo = '/') {
     const { error } = await neon.auth.signIn.social({ provider, callbackURL: new URL(returnTo, window.location.origin).href });
     if (error) throw apiError(error.message, error.status);
