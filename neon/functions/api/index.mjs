@@ -118,6 +118,39 @@ function presign(method, bucket, key, expires = 900) {
   return `${endpoint.origin}${path}?${query}&X-Amz-Signature=${signature}`;
 }
 
+
+// Garante a regra de CORS do bucket (buckets criados fora do CLI vêm sem ela e o navegador bloqueia o PUT)
+let corsOk = false;
+async function ensureCors(bucket) {
+  if (corsOk) return;
+  const endpoint = new URL(env.AWS_ENDPOINT_URL_S3);
+  const region = env.AWS_REGION || 'us-east-1';
+  const xml = '<CORSConfiguration><CORSRule><AllowedOrigin>*</AllowedOrigin><AllowedMethod>GET</AllowedMethod><AllowedMethod>PUT</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>';
+  const md5 = crypto.createHash('md5').update(xml).digest('base64');
+  const payloadHash = sha256hex(xml);
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const day = amzDate.slice(0, 8);
+  const scope = `${day}/${region}/s3/aws4_request`;
+  const path = `${endpoint.pathname.replace(/\/$/, '')}/${bucket}`;
+  const signedHeaders = 'content-md5;host;x-amz-content-sha256;x-amz-date';
+  const canonical = ['PUT', path, 'cors=', `content-md5:${md5}\nhost:${endpoint.host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`, signedHeaders, payloadHash].join('\n');
+  const toSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256hex(canonical)].join('\n');
+  const kSigning = hmac(hmac(hmac(hmac(`AWS4${env.AWS_SECRET_ACCESS_KEY}`, day), region), 's3'), 'aws4_request');
+  const signature = crypto.createHmac('sha256', kSigning).update(toSign).digest('hex');
+  const res = await fetch(`${endpoint.origin}${path}?cors=`, {
+    method: 'PUT',
+    headers: {
+      'Content-MD5': md5,
+      'x-amz-content-sha256': payloadHash,
+      'x-amz-date': amzDate,
+      Authorization: `AWS4-HMAC-SHA256 Credential=${env.AWS_ACCESS_KEY_ID}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+    },
+    body: xml,
+  });
+  if (!res.ok) throw new Error(`PutBucketCors falhou: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  corsOk = true;
+}
+
 const publicUrl = (bucket, key) => `${new URL(env.AWS_ENDPOINT_URL_S3).origin}/${bucket}/${encodeKey(key)}`;
 
 // ---------- rotas ----------
@@ -137,6 +170,7 @@ const routes = {
     if (Number(body.size) > 15 * 1024 * 1024) throw new HttpError(400, 'Arquivo maior que 15 MB');
     const ext = (String(body.filename || '').match(/\.([a-z0-9]{2,5})$/i)?.[1] || 'mp3').toLowerCase();
     const key = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
+    try { await ensureCors('sons'); } catch (e) { console.error('cors', e.message); }
     return { upload_url: presign('PUT', 'sons', key), file_url: publicUrl('sons', key), uploaded_by: user.email };
   },
 

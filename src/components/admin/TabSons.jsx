@@ -36,18 +36,24 @@ export default function TabSons() {
   const handleUploadSound = async () => {
     if (!selIdentificador || !audioFile) return;
     setUploading(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file: audioFile });
-    const existing = sonMap[selIdentificador];
-    if (existing) {
-      await base44.entities.Sons_Sistema.update(existing.id, { arquivo_audio: file_url });
-    } else {
-      await base44.entities.Sons_Sistema.create({ identificador_botao: selIdentificador, arquivo_audio: file_url });
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: audioFile });
+      const existing = sonMap[selIdentificador];
+      if (existing) {
+        await base44.entities.Sons_Sistema.update(existing.id, { arquivo_audio: file_url });
+      } else {
+        await base44.entities.Sons_Sistema.create({ identificador_botao: selIdentificador, arquivo_audio: file_url });
+      }
+      queryClient.invalidateQueries({ queryKey: ['sons'] });
+      setAudioFile(null);
+      setSelIdentificador('');
+      toast.success('Áudio salvo com sucesso!');
+    } catch (e) {
+      console.error('Falha ao salvar áudio', e);
+      toast.error(`Não foi possível salvar o áudio: ${e?.message || 'erro desconhecido'}`);
+    } finally {
+      setUploading(false);
     }
-    queryClient.invalidateQueries({ queryKey: ['sons'] });
-    setAudioFile(null);
-    setSelIdentificador('');
-    setUploading(false);
-    toast.success('Áudio salvo com sucesso!');
   };
 
   const handleDelete = async (id) => {
