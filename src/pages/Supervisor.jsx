@@ -16,7 +16,7 @@ export default function Supervisor() {
   const { user } = useDespacho();
   const { disparar, cancelar, ativo } = useDisparo({ soRemoto: true });
   const [selectedMilitar, setSelectedMilitar] = useState('');
-  const { distancia, validado, carregando, erro } = useGeoValidacao();
+  const { distancia, validado, carregando, erro, raio, precisao, tentarNovamente } = useGeoValidacao();
 
   const [availableVoices, setAvailableVoices] = useState([]);
   const [showVoices, setShowVoices] = useState(false);
@@ -83,7 +83,8 @@ export default function Supervisor() {
             <AlertTriangle className="w-5 h-5 text-destructive shrink-0" />
             <div>
               <p className="text-xs font-semibold text-destructive">Localização Inválida</p>
-              <p className="text-xs text-destructive/70">{erro || `Você está a ${distancia?.toFixed(0)}m da base. Máximo: 100m. Acionamentos desabilitados.`}</p>
+              <p className="text-xs text-destructive/70">{erro || `Você está a ${distancia?.toFixed(0)}m da base (precisão do GPS: ±${precisao?.toFixed(0)}m). Máximo: ${raio}m. Acionamentos desabilitados.`}</p>
+              <button type="button" onClick={tentarNovamente} className="mt-1 text-xs font-semibold text-destructive underline">Tentar novamente</button>
             </div>
           </div>
         )}
