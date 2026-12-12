@@ -2,8 +2,13 @@
 let currentAudio = null;
 let audioQueue = [];
 let onEndedCallback = null;
+let stopToken = 0;
+
+// Muda a cada parada; encadeamentos em andamento checam para saber se foram cancelados
+export const getStopToken = () => stopToken;
 
 export function stopAllAudio() {
+  stopToken += 1;
   if (currentAudio) {
     currentAudio.pause();
     currentAudio.currentTime = 0;
@@ -86,41 +91,64 @@ function normalizarTextoTTS(text) {
   return result;
 }
 
-export function speakText(text) {
+// Fala o texto e resolve quando terminar (ou se falhar). Não interrompe o que já toca.
+export function speakPromise(text) {
   text = normalizarTextoTTS(text);
-  stopAllAudio();
-  if (!window.speechSynthesis) return;
+  return new Promise((resolve) => {
+    if (!window.speechSynthesis) return resolve();
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    const timeout = setTimeout(finish, 30000);
 
-  const doSpeak = () => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'pt-BR';
-    utterance.rate = 0.72;
-    utterance.pitch = 0;
-    utterance.volume = 0.065;
+    const doSpeak = () => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'pt-BR';
+      utterance.rate = 0.72;
+      utterance.pitch = 0;
+      utterance.volume = 0.065;
+
+      const voices = window.speechSynthesis.getVoices();
+
+      // 1) Prioridade: Microsoft Maria pt-BR
+      const mariaVoice = voices.find(v => /maria/i.test(v.name) && (v.lang === 'pt-BR' || v.lang === 'pt_BR'));
+      // 2) Qualquer pt-BR alternativo
+      const ptVoices = voices.filter(v => v.lang === 'pt-BR' || v.lang === 'pt_BR' || v.lang.startsWith('pt'));
+      const fallbackVoice = ptVoices[0] || null;
+
+      utterance.voice = mariaVoice || fallbackVoice;
+      utterance.onend = () => { clearTimeout(timeout); finish(); };
+      utterance.onerror = () => { clearTimeout(timeout); finish(); };
+      window.speechSynthesis.speak(utterance);
+    };
 
     const voices = window.speechSynthesis.getVoices();
-
-    // 1) Prioridade: Microsoft Maria pt-BR
-    const mariaVoice = voices.find(v => /maria/i.test(v.name) && (v.lang === 'pt-BR' || v.lang === 'pt_BR'));
-    // 2) Qualquer pt-BR alternativo
-    const ptVoices = voices.filter(v => v.lang === 'pt-BR' || v.lang === 'pt_BR' || v.lang.startsWith('pt'));
-    const fallbackVoice = ptVoices[0] || null;
-
-    const chosen = mariaVoice || fallbackVoice;
-    utterance.voice = chosen;
-
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const voices = window.speechSynthesis.getVoices();
-  if (voices.length > 0) {
-    doSpeak();
-  } else {
-    window.speechSynthesis.onvoiceschanged = () => {
-      window.speechSynthesis.onvoiceschanged = null;
+    if (voices.length > 0) {
       doSpeak();
-    };
-  }
+    } else {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.onvoiceschanged = null;
+        doSpeak();
+      };
+    }
+  });
+}
+
+export function speakText(text) {
+  stopAllAudio();
+  speakPromise(text);
+}
+
+// Toca um arquivo e resolve ao terminar, sem interromper o que já toca (usado em sequências)
+export function playOne(url) {
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    audio.volume = 0.35;
+    currentAudio = audio;
+    const finish = () => { if (currentAudio === audio) currentAudio = null; resolve(); };
+    audio.onended = finish;
+    audio.onerror = finish;
+    audio.play().catch(finish);
+  });
 }
 
 export function isPlaying() {

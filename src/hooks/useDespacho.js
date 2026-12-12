@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { playLocalSound } from '@/hooks/usePlaySound';
+import { tocarSom } from '@/lib/tocarSom';
 import { stopAllAudio } from '@/lib/audioManager';
 import { base44 } from '@/api/base44Client';
 import { useDespacho } from '@/lib/DespachoContext';
@@ -41,15 +42,7 @@ export function useDisparo({ soRemoto = false, sessionIdOverride = null } = {}) 
         maquina_alvo_email: 'BROADCAST',
       }).catch(() => {});
     } else {
-      stopAllAudio();
-      base44.entities.Sons_Sistema
-        .filter({ identificador_botao: 'Comando_Cancelado' })
-        .then(sons => {
-          if (sons[0]?.arquivo_audio) {
-            new Audio(sons[0].arquivo_audio).play().catch(() => {});
-          }
-        })
-        .catch(() => {});
+      tocarSom('Comando_Cancelado');
     }
   };
 

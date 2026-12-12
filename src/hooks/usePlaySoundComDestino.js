@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { playAudio, stopAllAudio } from '@/lib/audioManager';
+import { tocarSom } from '@/lib/tocarSom';
 
 export function usePlaySoundComDestino({ user, maquinas = [] }) {
   const [pendente, setPendente] = useState(null);
@@ -13,26 +13,7 @@ export function usePlaySoundComDestino({ user, maquinas = [] }) {
   useEffect(() => { maquinasRef.current = maquinas; }, [maquinas]);
 
   const playLocal = async (identificador) => {
-    stopAllAudio();
-    if (identificador.includes('__')) {
-      const [id1, id2] = identificador.split('__');
-      const [s1, s2] = await Promise.all([
-        base44.entities.Sons_Sistema.filter({ identificador_botao: id1 }),
-        base44.entities.Sons_Sistema.filter({ identificador_botao: id2 }),
-      ]);
-      if (s1.length > 0 && s1[0].arquivo_audio) {
-        playAudio(s1[0].arquivo_audio, () => {
-          if (s2.length > 0 && s2[0].arquivo_audio) {
-            new Audio(s2[0].arquivo_audio).play().catch(() => {});
-          }
-        });
-      }
-    } else {
-      const sons = await base44.entities.Sons_Sistema.filter({ identificador_botao: identificador });
-      if (sons.length > 0 && sons[0].arquivo_audio) {
-        playAudio(sons[0].arquivo_audio);
-      }
-    }
+    await tocarSom(identificador);
   };
 
   const enviarParaCentral = async (identificador) => {

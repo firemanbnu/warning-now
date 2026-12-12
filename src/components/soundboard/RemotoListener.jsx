@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { playLocalSound } from '@/hooks/usePlaySound';
-import { stopAllAudio, speakText } from '@/lib/audioManager';
+import { speakText } from '@/lib/audioManager';
+import { tocarSom } from '@/lib/tocarSom';
 
 const SESSION_ID = typeof window !== 'undefined'
   ? (window.__despacho_session_id ??= Math.random().toString(36).slice(2))
@@ -46,15 +47,7 @@ export default function RemotoListener({ userEmail }) {
       if (!user?.is_maquina_principal) return;
 
       if (cmd.tipo === 'Comando_Cancelado') {
-        stopAllAudio();
-        try {
-          const sons = await base44.entities.Sons_Sistema.filter({ identificador_botao: 'Comando_Cancelado' });
-          if (sons[0]?.arquivo_audio) {
-            const ac = new Audio(sons[0].arquivo_audio);
-            ac.volume = 0.35;
-            ac.play().catch(() => {});
-          }
-        } catch {}
+        tocarSom('Comando_Cancelado');
       } else if (cmd.tipo === 'TTS' && cmd.texto_tts) {
         speakText(cmd.texto_tts);
       } else {
